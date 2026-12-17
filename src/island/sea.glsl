@@ -1,0 +1,62 @@
+varying vec3 point;
+varying float waterLight;
+uniform sampler2D mirror;
+uniform mat4 mirrorMatrix;
+void main(){
+  vec3 p = point;
+  vec3 v = normalize(cameraPosition-p);
+  vec4 coast = field(p.xz);
+  float depth = max(0.,p.y-altitude(coast));
+  float dist = length(cameraPosition-p);
+  vec2 q = p.xz;
+  float chop = length(wind);
+  coast.b *= waterLight;
+  vec3 swell = texture2D(detail, q*.00072).rgb;
+  vec3 b = texture2D(detail,q*.0037 + .43*swell.r).rgb;
+  vec3 f = texture2D(detail,q*.013+vec2(.003,-.008)*time+b.r*.18-drift*1.3).rgb;
+  vec3 m = texture2D(detail,mat2(.052,.045,-.045,.052)*q+vec2(-.009,.021)*time+f.r*.21).rgb;
+  vec2 ripple = (f.gb-.5)*.32 + (m.gb-.5)*.18;
+  ripple.y += .042*cos(q.y*.67-q.x*.23+time*1.72)*(1.-smoothstep(90.,290.,dist));
+  ripple += .085*(texture2D(detail,q*.28 + vec2(.018,.032)*time).gb-.5);
+  if(rain>.01 && dist<370.){
+    vec2 splash = texture2D(detail,q*.078+vec2(.13,.26)*time).gb-.5;
+    ripple += .23*splash*rain*(1.-smoothstep(180.,370.,dist));
+  }
+  ripple *= (.66+chop*1.12)*(1.-smoothstep(490.,1850.,dist));
+  if(walking && time-wake.z<1.25) ripple+=.082*footRipple(q);
+  vec3 n = normalize(vec3(ripple.x,1.,ripple.y));
+  float ndv = clamp(dot(n,v),0.,1.);
+  vec3 ray = reflect(-v,n);
+  float fresnel = .035+.92*pow(1.-ndv,4.);
+  vec4 projected = mirrorMatrix * vec4(p,1.);
+  vec2 uv = projected.xy/projected.w*.5+.5 + ripple*.17;
+  vec4 shore = texture2D(mirror,clamp(uv,.001,.999));
+  float coverage = smoothstep(0.,.08,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+  vec3 reflection = mix(sky(ray),shore.rgb,shore.a*coverage);
+  float refraction = smoothstep(.0,2.9,depth);
+  float sea = smoothstep(1.,28.,depth*(.63+.74*b.r)+3.*(f.r-.45));
+  vec3 lagoon = mix(vec3(.045,.76,.745),vec3(.02,.39,.48),smoothstep(.8,10.,depth));
+  vec3 deep = mix(vec3(.016,.126,.23),vec3(.02,.24,.36),b.r);
+  vec3 water = mix(lagoon,deep,sea);
+  water *= (.77+.24*coast.b)*(.95+.14*cloud(q))*(.84+.30*f.r);
+  water += vec3(.045,.11,.105)*(m.r-.36)*exp(-depth*.064);
+  float shine = max(0.,dot(sun,ray));
+  float spark = pow(shine,340.)*1.8 + pow(shine,24.)*.18;
+  vec3 color = mix(water,reflection, .15 + fresnel*.78);
+  color = mix(color,vec3(.085,.27,.40)+.06*swell.r,smoothstep(1100.,2200.,length(p.xz)));
+  color = mix(color,vec3(.95,.415,.18)*(.55+.45*reflection.r),sunset*(.13+.52*fresnel));
+  color = mix(color,vec3(.18,.35,.41)*(.62+.43*f.r),cover*rain*.56);
+  color += vec3(1.,.87,.65) * spark * coast.b * direct;
+  color += vec3(1.,.68,.37)*pow(shine,15.)*sunset*.58;
+  float edge = depth + (.25+.38*chop)*(f.r-.5)+.16*(m.r-.5)-.4*chop*chop;
+  float wave = sin(edge*8. - 1.9*time + b.r*8.);
+  float foam = (1.-smoothstep(.03,.31,edge)) + .85*smoothstep(.38,1.,wave) * exp(-edge*1.65);
+  foam *= smoothstep(.22,.73,m.r + .5*f.g);
+  foam += smoothstep(.52,1.,chop)*smoothstep(.61,.78,m.r*.6+f.r*.4)*.64;
+  color = mix(color,vec3(.92,.975,.95)*(.69+.31*coast.b),clamp(foam,0.,1.));
+  float opacity = mix(.28,.87,refraction) + .16*smoothstep(5.,10.,depth) + .6*foam + fresnel;
+  if (walking) opacity *= smoothstep(.0,.14,depth+.055*(m.r-.5));
+  vec3 edgeLight = horizonLight(-v);
+  gl_FragColor = vec4(mix(haze(finish(color),p),edgeLight,smoothstep(1850.,4900.,dist)),min(1.,opacity));
+}
+

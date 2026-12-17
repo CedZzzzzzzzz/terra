@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#04060b" />
+    <meta name="description" content="Explore Earth in real time, fly through the clouds and walk the beaches of Amihan, a fictional Philippine island." />
+    <link rel="canonical" href="https://terra-living-planet.pages.dev/" />
+    <meta property="og:title" content="TERRA, The Living Planet" />
+    <meta property="og:url" content="https://terra-living-planet.pages.dev/" />
+    <meta property="og:image" content="https://terra-living-planet.pages.dev/terra-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="TERRA, The Living Planet. Earth from orbit as night falls over Asia." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="Explore Earth from orbit and walk the beaches of Amihan, a fictional island in the Philippines." />
+    <title>TERRA, The Living Planet</title>
+    <link rel="icon" href="/terra.svg" />
+    <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="space" aria-label="Interactive 3D Earth. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Select a country or press slash to search."></canvas>
+      <div id="status">
+        <span role="status">Loading Earth…</span>
+        <button id="retry" class="glass" hidden>Retry</button>
+      </div>
+
+      <header>
+        <div class="brand"><img src="/terra.svg" alt="" />TERRA</div>
+        <nav aria-label="View options">
+          <button id="motion" class="glass" title="Pause or play rotation (Space)">
+            <svg viewBox="0 0 20 20" fill="currentColor" stroke="none"><path d="M5 4h3.3v12H5zm6.7 0H15v12h-3.3z"/></svg>
+            <span>Pause rotation</span>
+          </button>
+          <button id="find" class="glass" aria-label="Find a country or city" title="Find a country or city (/)" hidden>
+            <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5 5"/></svg>
+          </button>
+          <div class="layers">
+            <button id="layers" class="glass" aria-label="Layers" aria-expanded="false" aria-controls="panel">
+              <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+              <span>Layers</span>
+            </button>
+            <div id="panel" class="glass" hidden>
+              <label>Atmosphere<input id="air" type="checkbox" checked /></label>
+              <label>Clouds<input id="clouds" type="checkbox" checked /></label>
+              <label>City lights<input id="lights" type="checkbox" checked /></label>
+              <label>Stars<input id="stars" type="checkbox" checked /></label>
+              <label id="borders-row" hidden>Country borders<input id="borders" type="checkbox" checked /></label>
+            </div>
+          </div>
+          <button id="info" class="glass" aria-label="About and controls" title="About and controls">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1.2 0h2.4"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button id="fullscreen" class="glass" aria-label="Enter fullscreen" title="Enter fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+          </button>
+        </nav>
+      </header>
+
+      <section id="intro">
+        <p class="kicker">The Living Planet</p>
+        <h1>Earth</h1>
+        <button id="showcase" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 3 11 7-11 7z"/></svg>Experience TERRA</button>
+        <button id="amihan" hidden>Explore Amihan Island</button>
+      </section>
+
+      <div id="hover" hidden></div>
+      <div id="marker" hidden></div>
+      <section id="location" aria-live="polite" hidden>
+        <p class="kicker" id="region"></p>
+        <h2 id="place"></h2>
+        <p id="coordinate">
+          <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+          <span></span>
+        </p>
+        <button class="glass" id="visit" hidden>Explore Amihan Island</button>
+        <button class="glass" id="return">Return to orbit</button>
+      </section>
+
+      <footer>
+        <div class="altitude">
+          <span>Altitude</span>
+          <output aria-live="off"></output> km
+        </div>
+        <div class="guide">
+          <span id="drag-hint">Drag to rotate</span>
+          <span id="zoom-hint">Scroll to zoom</span>
+          <span id="select-hint" hidden>Select a country</span>
+        </div>
+        <div class="camera">
+          <button id="reset" class="glass" aria-label="Reset view" title="Reset view (R)">
+            <svg viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 2.2 8M3.5 4.5V10H9"/></svg>
+          </button>
+          <div class="zoom glass">
+            <button id="out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+        </div>
+      </footer>
+    </main>
+    <section id="island" aria-label="Amihan Island" hidden>
+      <div id="flight" role="group" aria-label="Drag to look around and scroll to zoom"></div>
+      <header>
+        <div class="brand"><img src="/terra.svg" alt="" />TERRA</div>
+        <nav aria-label="Island options">
+          <button class="glass" id="conditions" aria-expanded="false" aria-controls="environment" title="Time and weather" aria-label="Time and weather" aria-labelledby="conditions local-time">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4"/></svg>
+            <span id="local-time">15:33</span>
+          </button>
+          <section id="environment" aria-label="Island environment" hidden>
+            <div class="env-row">
+              <p class="kicker">Environment</p>
+              <button id="close-weather" aria-label="Close environment"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            </div>
+            <label for="hour">Island time <output id="clock" for="hour"></output></label>
+            <input type="range" id="hour" min="0" max="1439" step="1" value="933"/>
+            <label>Continuous day cycle <input id="cycle" type="checkbox"/></label>
+            <label>Weather <select id="weather"><option value="auto" disabled>Automatic</option></select></label>
+            <label>Graphics<select id="quality" title="Shadow and reflection detail, birds and rain density"></select></label>
+            <button id="open-photo" class="glass">Photo mode <small>C</small></button>
+            <button id="sequence">Replay afternoon <span>90 s</span></button>
+          </section>
+          <button class="glass" id="sound" title="Nature sounds" aria-label="Nature sounds" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg>
+          </button>
+          <button class="glass" id="leave">Back to Earth</button>
+        </nav>
+      </header>
+      <footer>
+        <div>
+          <p class="kicker" id="chapter" aria-live="polite"></p>
+          <h2>Amihan Island</h2>
+        </div>
+        <nav aria-label="Tour controls">
+          <button class="glass" id="walk"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="1.7"/><path d="m6 13 1-4 5-2 4 5 3 1M12 7l-2 7 5 3 1 5m-6-8-1 4-4 4"/></svg><span>Explore on Foot</span></button>
+          <button class="glass" id="prev" title="Previous view" aria-label="Previous view"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="glass" id="play"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="none"/></svg></button>
+          <button class="glass" id="next" title="Next view" aria-label="Next view"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </nav>
+      </footer>
+      <div id="progress"></div>
+      <section id="steps" aria-label="Explore on foot" hidden>
+        <div id="walk-guide"></div>
+        <p id="shell-hint">Turn to inspect</p>
+        <button id="examine" class="glass" aria-describedby="shell-hint" hidden>Examine seashell</button>
+        <button id="hop" class="glass" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+        <button id="halt" class="glass" title="Pause walk" aria-label="Pause walk"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg></button>
+        <div id="walk-menu" hidden>
+          <p class="kicker">Amihan Island</p>
+          <h2>Walk paused</h2>
+          <p id="walk-keys"></p>
+          <label for="sensitivity">Look sensitivity <input id="sensitivity" type="range" min="30" max="220" value="100"/></label>
+          <button id="resume">Resume walk</button>
+          <button id="beach">Return to the beach</button>
+          <button id="aerial">Back to cinematic tour</button>
+        </div>
+      </section>
+      <div id="walk-fade"></div>
+    </section>
+    <div role="status" id="reconnect" hidden>
+      <span>Restoring graphics…</span><button id="reload" class="glass">Reload</button>
+    </div>
+    <section id="cinema" hidden aria-label="Experience TERRA">
+      <div class="film-controls glass">
+        <button id="film-sound" aria-pressed="false">Sound</button>
+        <button id="cinema-pause">Pause</button>
+        <button id="cinema-restart">Restart</button>
+        <button id="cinema-exit">Take control</button>
+      </div>
+    </section>
+    <div id="boarding" hidden>
+      <span role="status">Preparing Amihan, a fictional Philippine island</span>
+      <div class="trip-actions">
+        <button class="glass" id="flight-sound" aria-pressed="false">Sound</button>
+        <button class="glass" id="cancel">Cancel</button>
+        <button class="glass" id="skip">Skip flight</button>
+      </div>
+    </div>
+    <dialog class="glass" aria-labelledby="about">
+      <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+      <p class="kicker">Terra</p>
+      <h2 id="about">The Living Planet</h2>
+      <p>Orbit Earth to follow the light from day to night. The planet and two cloud layers turn at different speeds. Time is accelerated.</p>
+      <p class="tour-help">Select the Philippines to visit Amihan, a fictional island. Drag to look around, use the arrows to change views and press Escape to return.</p>
+      <dl>
+        <div><dt>Photo mode</dt><dd>Press C on Amihan and Esc to return.</dd></div>
+        <div><dt>Showcase</dt><dd>Space pauses, R restarts, H hides controls and Esc exits.</dd></div>
+        <div><dt>Explore</dt><dd>Tap land or / to search</dd></div>
+        <div><dt>Orbit</dt><dd>Drag or arrow keys</dd></div>
+        <div><dt>Zoom</dt><dd>Scroll, pinch or + / −</dd></div>
+        <div><dt>Play or pause</dt><dd>Space</dd></div>
+        <div><dt>Reset view</dt><dd>R</dd></div>
+        <div><dt>Hide or show controls</dt><dd>H</dd></div>
+      </dl>
+      <small>Earth and sky maps by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted for real-time rendering. Geography by <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. Borders are approximate. Island assets from <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven (CC0)</a>.</small>
+    </dialog>
+    <dialog id="photo" aria-label="Photograph Amihan">
+      <form method="dialog"><button aria-label="Close photo mode">×</button></form>
+      <p class="kicker">Photo mode</p>
+      <label>Field of view<input id="photo-lens" type="range" min="12" max="90" step=".1" /></label>
+      <label>Island time<input id="photo-hour" type="range" min="0" max="1439" /></label>
+      <label>Weather<select id="photo-sky"><option value="">Current</option></select></label>
+      <button id="save-photo">Save PNG</button>
+    </dialog>
+    <dialog id="finder" class="glass" aria-labelledby="finder-title">
+      <form method="dialog"><button aria-label="Close search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+      <h2 id="finder-title">Find a place</h2>
+      <input id="query" type="search" placeholder="Search countries and cities" aria-label="Search countries and cities" autocomplete="off" autofocus />
+      <div id="matches"></div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

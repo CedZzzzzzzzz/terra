@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.work/
+.wrangler/
+
+# Local documentation and evidence
+/docs/
+
+# Local credentials and logs
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
